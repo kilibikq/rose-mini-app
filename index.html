@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090307">
+  <title>Для тебя</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root { color-scheme: dark; --red:#ff3158; --pink:#ff8ca4; }
+    * { box-sizing:border-box; }
+    html,body { margin:0; width:100%; min-height:100%; overflow:hidden; background:#090307; color:#ffe8ed; font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif; }
+    body { min-height:100svh; background:radial-gradient(ellipse at 50% 43%,#310b1b 0%,#160610 42%,#080307 78%); }
+    #scene { position:fixed; inset:0; width:100%; height:100%; display:block; }
+    .vignette { position:fixed; inset:0; pointer-events:none; background:radial-gradient(ellipse at center,transparent 35%,rgba(0,0,0,.42) 100%); }
+    .top { position:fixed; top:max(28px,env(safe-area-inset-top)); left:0; right:0; text-align:center; z-index:2; pointer-events:none; }
+    .eyebrow { font-size:10px; letter-spacing:.42em; text-transform:uppercase; color:#d98a9c; opacity:.8; }
+    h1 { margin:9px 0 0; font-family:Georgia,serif; font-weight:400; font-size:clamp(34px,9vw,54px); letter-spacing:.025em; color:#ffe4eb; text-shadow:0 0 22px #ff315866,0 0 50px #ff315833; }
+    .subtitle { margin-top:7px; color:#d99aaa; font-size:11px; letter-spacing:.16em; opacity:.78; }
+    .code-card { position:fixed; z-index:2; left:50%; bottom:max(22px,env(safe-area-inset-bottom)); transform:translateX(-50%); width:min(88vw,370px); border:1px solid #ff6a8a44; border-radius:14px; background:linear-gradient(135deg,#170811dd,#0b060be8); box-shadow:0 0 35px #ff16401b,inset 0 1px #ffffff0b; overflow:hidden; backdrop-filter:blur(14px); }
+    .card-head { display:flex; align-items:center; gap:6px; padding:10px 13px; border-bottom:1px solid #ff6a8a22; color:#b98291; font:10px ui-monospace,monospace; letter-spacing:.08em; }
+    .dot { width:6px;height:6px;border-radius:50%;background:#ff5577;box-shadow:0 0 8px #ff5577; }
+    .file { margin-left:auto; opacity:.65; }
+    .code { padding:11px 14px 13px; font:10px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace; color:#dcaab6; white-space:pre; }
+    .pink { color:#ff7291; } .muted { color:#8d6572; } .cursor { display:inline-block; width:5px;height:11px;background:#ff6686;vertical-align:-2px;animation:blink 1s steps(2) infinite; }
+    @keyframes blink { 50%{opacity:0} }
+    .hint { position:fixed; z-index:2; bottom:calc(max(22px,env(safe-area-inset-bottom)) + 119px); left:0;right:0; text-align:center; color:#b77d8d; font-size:9px; letter-spacing:.22em; text-transform:uppercase; opacity:.7; }
+    @media (max-height:650px) { .top{top:15px} h1{font-size:32px}.subtitle{display:none}.code-card{bottom:12px;width:min(86vw,340px)}.code{padding:7px 12px;font-size:9px}.hint{display:none} }
+    @media (prefers-reduced-motion:reduce) { .cursor{animation:none} }
+  </style>
+</head>
+<body>
+  <canvas id="scene"></canvas><div class="vignette"></div>
+  <header class="top">
+    <div class="eyebrow">a little something</div>
+    <h1>для тебя</h1>
+    <div class="subtitle">с теплом, в каждом пикселе</div>
+  </header>
+  <div class="hint">made of light · made for you</div>
+  <section class="code-card" aria-label="Декоративный код">
+    <div class="card-head"><span class="dot"></span><span class="dot" style="opacity:.65"></span><span class="dot" style="opacity:.35"></span><span class="file">rose.js</span></div>
+    <div class="code"><span class="muted">01</span> <span class="pink">const</span> feeling = <span class="pink">"для тебя"</span>;
+<span class="muted">02</span> <span class="pink">while</span> (heart.beats) {
+<span class="muted">03</span>   send( feeling, <span class="pink">∞</span> );
+<span class="muted">04</span> }
+<span class="muted">05</span> <span class="pink">return</span> <span class="pink">"ты — моё чудо"</span>; <span class="cursor"></span></div>
+  </section>
+<script>
+(() => {
+  const tg = window.Telegram?.WebApp;
+  if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#090307'); tg.setBackgroundColor('#090307'); } catch(e) {} }
+  const canvas = document.getElementById('scene'), ctx = canvas.getContext('2d');
+  let w=0,h=0,dpr=1, particles=[], stars=[], rot=0, last=0;
+  const rand=(a,b)=>a+Math.random()*(b-a);
+  function resize(){
+    dpr=Math.min(devicePixelRatio||1,2); w=innerWidth; h=innerHeight;
+    canvas.width=Math.floor(w*dpr); canvas.height=Math.floor(h*dpr);
+    canvas.style.width=w+'px'; canvas.style.height=h+'px'; ctx.setTransform(dpr,0,0,dpr,0,0);
+    makeParticles();
+  }
+  function makeParticles(){
+    particles=[]; stars=[];
+    const count=Math.min(2100,Math.max(900,Math.floor(w*h/300)));
+    // Layered petal surfaces: concentric, overlapping elliptical petals.
+    for(let i=0;i<count;i++){
+      const layer=Math.floor(Math.random()*5);
+      const n=layer===0?5:layer===1?7:layer===2?9:11;
+      const petal=Math.floor(Math.random()*n);
+      const a=petal/n*Math.PI*2+rand(-.16,.16);
+      const t=Math.sqrt(Math.random());
+      const spread=[.34,.49,.63,.77,.9][layer];
+      const width=[.28,.25,.21,.18,.15][layer];
+      const along=t*spread;
+      const side=rand(-1,1)*width*Math.sin(t*Math.PI/1.2);
+      const x=Math.cos(a)*along + Math.cos(a+Math.PI/2)*side;
+      const y=Math.sin(a)*along*.78 + Math.sin(a+Math.PI/2)*side*.55;
+      const z=rand(-.18,.18)+(1-t)*.18-layer*.018;
+      const depth=rand(.72,1.25);
+      particles.push({x,y,z,depth,phase:rand(0,6.28),size:rand(.55,1.65),layer});
+    }
+    for(let i=0;i<190;i++) stars.push({x:rand(0,w),y:rand(0,h),r:rand(.3,1.2),p:rand(0,6.28),s:rand(.2,.8)});
+  }
+  function project(p,time){
+    const c=Math.cos(rot),s=Math.sin(rot);
+    const x=p.x*c-p.y*s, y=p.x*s+p.y*c;
+    const pulse=1+Math.sin(time*.001+p.phase)*.012;
+    const scale=Math.min(w,h)*.42*p.depth*pulse;
+    const cx=w*.5, cy=h*.48;
+    const perspective=1/(1+(p.z+.15)*.45);
+    return {x:cx+x*scale*perspective,y:cy+y*scale*perspective,z:p.z};
+  }
+  function draw(time){
+    const dt=Math.min(40,time-last); last=time; rot+=dt*.00012;
+    ctx.clearRect(0,0,w,h);
+    // soft ambient glow
+    const glow=ctx.createRadialGradient(w*.5,h*.47,5,w*.5,h*.47,Math.min(w,h)*.48);
+    glow.addColorStop(0,'rgba(255,35,83,.13)'); glow.addColorStop(1,'rgba(255,20,70,0)');
+    ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
+    for(const st of stars){const a=.18+.35*(.5+.5*Math.sin(time*.001*st.s+st.p));ctx.fillStyle=`rgba(255,170,190,${a})`;ctx.beginPath();ctx.arc(st.x,st.y,st.r,0,Math.PI*2);ctx.fill();}
+    const sorted=particles.map(p=>({p,q:project(p,time)})).sort((a,b)=>a.q.z-b.q.z);
+    for(const item of sorted){
+      const {p,q}=item; const tw=.55+.45*Math.sin(time*.002+p.phase);
+      const hue= p.layer<2 ? 345 : 350;
+      const alpha=(.48+tw*.48)*(0.72+p.depth*.18);
+      const radius=p.size*(.75+tw*.3);
+      ctx.beginPath();ctx.fillStyle=`hsla(${hue},100%,${p.layer<2?70:61}%,${alpha})`;ctx.arc(q.x,q.y,radius,0,Math.PI*2);ctx.fill();
+      if(p.size>1.25){ctx.beginPath();ctx.fillStyle=`rgba(255,155,180,${alpha*.18})`;ctx.arc(q.x,q.y,radius*3.4,0,Math.PI*2);ctx.fill();}
+    }
+    // small glowing stem and leaves
+    ctx.save();ctx.translate(w*.5,h*.48);ctx.rotate(-.08);
+    ctx.strokeStyle='rgba(104,190,130,.45)';ctx.lineWidth=2;ctx.shadowColor='#57d88a';ctx.shadowBlur=12;
+    ctx.beginPath();ctx.moveTo(0,Math.min(w,h)*.16);ctx.quadraticCurveTo(10,Math.min(w,h)*.34,2,Math.min(w,h)*.47);ctx.stroke();
+    ctx.beginPath();ctx.ellipse(-22,Math.min(w,h)*.34,19,7,-.45,0,Math.PI*2);ctx.stroke();
+    ctx.beginPath();ctx.ellipse(20,Math.min(w,h)*.39,17,6,.45,0,Math.PI*2);ctx.stroke();ctx.restore();
+    requestAnimationFrame(draw);
+  }
+  addEventListener('resize',resize,{passive:true}); resize(); requestAnimationFrame(draw);
+})();
+</script>
+</body></html>
